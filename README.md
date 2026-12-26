@@ -12,9 +12,11 @@ They work with any proxy provider.
 | Python httpx | [`python_httpx.py`](examples/python_httpx.py) |
 | Python aiohttp | [`python_aiohttp.py`](examples/python_aiohttp.py) |
 | Python standard library | [`python_urllib.py`](examples/python_urllib.py) |
+| Scrapy | [`python_scrapy.py`](examples/python_scrapy.py) |
+| Playwright for Python | [`python_playwright.py`](examples/python_playwright.py) |
 | Node.js with undici | [`node_undici.mjs`](examples/node_undici.mjs) |
 | Node.js with axios | [`node_axios.mjs`](examples/node_axios.mjs) |
-| Playwright | [`playwright.mjs`](examples/playwright.mjs) |
+| Playwright for Node.js | [`playwright.mjs`](examples/playwright.mjs) |
 | Puppeteer | [`puppeteer.mjs`](examples/puppeteer.mjs) |
 
 ## Try it without a proxy account
@@ -45,6 +47,8 @@ sh examples/curl.sh
 
 The examples handle special characters. We tested all of them with the password `p@s:s/#1%`.
 
+To get the code with your own login already in it, use the [proxy code generator](https://geckoproxies.com/tools/proxy-code-generator). It runs in your browser and doesn't send your login anywhere.
+
 ## Does the tool read `HTTPS_PROXY` by itself?
 
 A tool that ignores the variable doesn't warn you. It connects with your own IP address.
@@ -53,6 +57,7 @@ A tool that ignores the variable doesn't warn you. It connects with your own IP 
 |---|---|
 | curl | yes |
 | requests, httpx, urllib | yes |
+| Scrapy | yes |
 | axios | yes |
 | **GNU Wget 1.x** | **no**, only `https_proxy` in small letters |
 | **aiohttp** | **no**, unless you create the session with `trust_env=True` |
@@ -78,6 +83,8 @@ A rotating proxy usually picks a new IP for each connection. If your tool keeps 
 
 If you want a new IP for each page, use one of the lines that says 5, or start a new session for each page.
 
+Scrapy keeps its connections too, but loads several pages at the same time. With its default settings, 40 pages of one website went through 8 connections. With `CONCURRENT_REQUESTS=1`, five pages went through one.
+
 ## What a wrong password looks like
 
 | Tool | Message |
@@ -88,6 +95,8 @@ If you want a new IP for each page, use one of the lines that says 5, or start a
 | httpx | `httpx.ProxyError: 407 Proxy Authentication Required` |
 | aiohttp | `ClientHttpProxyError: 407, message='Proxy Authentication Required'` |
 | urllib | `Tunnel connection failed: 407 Proxy Authentication Required` |
+| Scrapy | tries three times, then logs `Error downloading` with a `TunnelError` |
+| Playwright | `net::ERR_HTTP_RESPONSE_CODE_FAILURE` |
 | undici | `TypeError: fetch failed`, and further down `Proxy response (407) !== 200 when HTTP Tunneling` |
 | axios | `AxiosError: Request failed with status code 407` |
 | Puppeteer | no error: `page.goto()` returns a response with status 407 |
@@ -96,7 +105,7 @@ Chrome always asks once without a login first. In Playwright and Puppeteer, a 40
 
 ## Tested with
 
-26 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0 and aiohttp 3.14.5, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
+26 and 27 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0 and Playwright 1.66.1, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
 
 ## More
 
