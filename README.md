@@ -14,6 +14,7 @@ They work with any proxy provider.
 | Python standard library | [`python_urllib.py`](examples/python_urllib.py) |
 | Scrapy | [`python_scrapy.py`](examples/python_scrapy.py) |
 | Playwright for Python | [`python_playwright.py`](examples/python_playwright.py) |
+| Selenium with Chrome | [`python_selenium.py`](examples/python_selenium.py) |
 | Node.js with undici | [`node_undici.mjs`](examples/node_undici.mjs) |
 | Node.js with axios | [`node_axios.mjs`](examples/node_axios.mjs) |
 | Playwright for Node.js | [`playwright.mjs`](examples/playwright.mjs) |
@@ -80,10 +81,14 @@ A rotating proxy usually picks a new IP for each connection. If your tool keeps 
 | undici, one `ProxyAgent` | 1 |
 | Node.js `fetch` with `NODE_USE_ENV_PROXY=1` | 1 |
 | curl, five addresses in one command | 1 |
+| Selenium with Chrome, five pages in one tab or in five tabs | 1 |
+| Selenium with Chrome, a new user context for each page | 5 |
 
 If you want a new IP for each page, use one of the lines that says 5, or start a new session for each page.
 
 Scrapy keeps its connections too, but loads several pages at the same time. With its default settings, 40 pages of one website went through 8 connections. With `CONCURRENT_REQUESTS=1`, five pages went through one.
+
+In Selenium, a new user context also signs in to the proxy again in Chrome, so each one can have its own username. A new tab can't: the proxy only saw the first login. In Firefox, a new context opens a new connection but keeps the first login.
 
 ## What a wrong password looks like
 
@@ -99,13 +104,51 @@ Scrapy keeps its connections too, but loads several pages at the same time. With
 | Playwright | `net::ERR_HTTP_RESPONSE_CODE_FAILURE` |
 | undici | `TypeError: fetch failed`, and further down `Proxy response (407) !== 200 when HTTP Tunneling` |
 | axios | `AxiosError: Request failed with status code 407` |
+| Selenium with Chrome | sends the wrong login again and again, then `net::ERR_TOO_MANY_RETRIES` |
 | Puppeteer | no error: `page.goto()` returns a response with status 407 |
 
 Chrome always asks once without a login first. In Playwright and Puppeteer, a 407 in the proxy's log is normal if the next line says OK.
 
+On an `https://` address, a status code in a normal response comes from the website. If the proxy refuses, curl, requests and Node.js `fetch` report an error instead of a page. With curl you can print both answers:
+
+```sh
+curl -sS -o /dev/null -w "proxy: %{http_connect}  website: %{http_code}\n" \
+  -x http://user:pass@127.0.0.1:8899 https://example.com/
+```
+
+## `socks5://` or `socks5h://`: who looks up the website's name?
+
+If your tool looks up the name itself, your own DNS server sees which sites you open. We checked what each tool sends to a SOCKS5 proxy:
+
+| Tool | With `socks5://` | With `socks5h://` |
+|---|---|---|
+| curl | IP address | name |
+| requests | IP address | name |
+| curl_cffi | IP address | name |
+| Node.js and axios with socks-proxy-agent | IP address | name |
+| httpx | name | name |
+| aiohttp with aiohttp-socks | name | error, write `socks5://` |
+| undici | name | error, write `socks5://` |
+| Chrome and Firefox | name | not tested |
+
+Chrome and Firefox can't sign in to a SOCKS5 proxy with a password. Use the proxy as an HTTP proxy there, if it allows that.
+
+## Is HTTP or SOCKS5 faster?
+
+For each new connection, the tool and the proxy talk to each other before the website is involved. We counted the trips there and back:
+
+| | Trips |
+|---|---|
+| HTTP with a password: curl, Python, Node.js | 1 |
+| HTTP with a password: Chromium and Firefox | 2, they try without the login first |
+| SOCKS5 without a password: Chrome and Firefox | 2 |
+| SOCKS5 with a password | 3 |
+
+With 100 ms of extra delay on the way to the proxy, curl needed 0.81 s to get a secure connection over HTTP and 1.06 s over SOCKS5 (middle value of 12 runs each). This only counts when a connection is opened. After that, both just pass the data along.
+
 ## Tested with
 
-26 and 27 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0 and Playwright 1.66.1, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
+26 and 27 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0, Playwright 1.66.1 and Selenium 4.55.0, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159, and Firefox 162. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
 
 ## More
 
@@ -113,6 +156,8 @@ Longer guides with the same kind of tests:
 
 - [Docker: where pull, build and run read the proxy](https://geckoproxies.com/blog/docker-proxy-username-password)
 - [Selenium with a proxy login](https://geckoproxies.com/blog/selenium-proxy-authentication)
+- [HTTP or SOCKS5: the full test](https://geckoproxies.com/blog/http-vs-socks5-proxy)
+- [Proxy errors in Chrome and Firefox](https://geckoproxies.com/blog/chrome-proxy-errors)
 - [Proxy error codes explained](https://geckoproxies.com/blog/proxy-error-codes)
 
 Made by [GeckoProxies](https://geckoproxies.com). We sell proxies, but nothing here depends on ours. The examples and tests were written with the help of an AI assistant and run before publishing.
