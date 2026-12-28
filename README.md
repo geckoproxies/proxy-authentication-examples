@@ -65,6 +65,10 @@ A tool that ignores the variable doesn't warn you. It connects with your own IP 
 | **Node.js `fetch`** | **no**, unless you set `NODE_USE_ENV_PROXY=1` |
 | **undici, got** | **no**, set the proxy in your code |
 
+The tools also read `NO_PROXY`, the list of addresses that skip the proxy, in different ways. The [NO_PROXY tester](https://geckoproxies.com/tools/no-proxy-tester) shows which ones would skip it for your address.
+
+PAC files (`proxy.pac`) are for browsers. curl doesn't read them. Chrome doesn't accept a login in the file: the entry is dropped and the page opens without the proxy. You can try a file in the [PAC file tester](https://geckoproxies.com/tools/pac-tester).
+
 ## Do five requests come from one IP or five?
 
 A rotating proxy usually picks a new IP for each connection. If your tool keeps the connection open, every request goes out through the same IP. We sent five requests to one website and counted the connections:
@@ -159,6 +163,9 @@ Longer guides with the same kind of tests:
 - [HTTP or SOCKS5: the full test](https://geckoproxies.com/blog/http-vs-socks5-proxy)
 - [Proxy errors in Chrome and Firefox](https://geckoproxies.com/blog/chrome-proxy-errors)
 - [Proxy error codes explained](https://geckoproxies.com/blog/proxy-error-codes)
+- [Which headers your browser or script sends](https://geckoproxies.com/tools/request-headers)
+
+To test how your code handles a proxy that fails, use [broken-proxy](https://github.com/geckoproxies/broken-proxy).
 
 Made by [GeckoProxies](https://geckoproxies.com). We sell proxies, but nothing here depends on ours. The examples and tests were written with the help of an AI assistant and run before publishing.
 
