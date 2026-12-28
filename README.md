@@ -124,6 +124,15 @@ System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
 
 Without an `Authenticator`, `URLConnection` sends the name of your computer account to a SOCKS5 proxy that asks for a login.
 
+## axios: older versions don't use a tunnel
+
+With the `proxy` option, axios 1.16.0 and older sends an `https://` request to the proxy unencrypted, as `GET https://...` instead of `CONNECT`. The proxy can read everything in it, and a strict proxy answers 400. Version 1.16.1 fixed this ([release notes](https://github.com/axios/axios/releases/tag/v1.16.1), "Proxy Cleartext Leak"). The 0.x line still does it, also in 0.36.0. We tried 13 versions from 0.27.2 to 1.23.0. You can see it in the first line `test-proxy.py` prints:
+
+```
+connection 1  OK   GET https://example.com/  [user:pass]          axios 1.16.0
+connection 2  OK   CONNECT example.com:443  [user:pass]           axios 1.16.1
+```
+
 ## What a wrong password looks like
 
 | Tool | Message |
