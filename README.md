@@ -1,43 +1,48 @@
 # Proxy authentication examples
 
-Short, working examples of using an HTTP proxy **with a username and password**. Each one was run against a proxy that prints what it receives, so the tables below show what the tools really do, not what we think they do.
+Short, working examples of using an HTTP or SOCKS5 proxy **with a username and password**, in Python, Node.js, Java, Go, PHP, C#, Ruby, Rust and the command line. Each one was run against a proxy that prints what it receives, so the tables below show what the tools really do, not what we think they do.
 
 They work with any proxy provider.
 
-| Tool | Example |
-|---|---|
-| curl | [`curl.sh`](examples/curl.sh) |
-| GNU Wget 1.x | [`wget.sh`](examples/wget.sh) |
-| Python requests | [`python_requests.py`](examples/python_requests.py) |
-| Python httpx | [`python_httpx.py`](examples/python_httpx.py) |
-| Python aiohttp | [`python_aiohttp.py`](examples/python_aiohttp.py) |
-| Python standard library | [`python_urllib.py`](examples/python_urllib.py) |
-| Scrapy | [`python_scrapy.py`](examples/python_scrapy.py) |
-| Playwright for Python | [`python_playwright.py`](examples/python_playwright.py) |
-| Selenium with Chrome | [`python_selenium.py`](examples/python_selenium.py) |
-| Node.js with undici | [`node_undici.mjs`](examples/node_undici.mjs) |
-| Node.js with axios | [`node_axios.mjs`](examples/node_axios.mjs) |
-| Playwright for Node.js | [`playwright.mjs`](examples/playwright.mjs) |
-| Puppeteer | [`puppeteer.mjs`](examples/puppeteer.mjs) |
-| Java HttpClient | [`JavaHttpClient.java`](examples/JavaHttpClient.java) |
-| Go net/http | [`go_http.go`](examples/go_http.go) |
-| PHP cURL | [`php_curl.php`](examples/php_curl.php) |
-| C# HttpClient (.NET) | [`csharp_httpclient.cs`](examples/csharp_httpclient.cs) |
-| Ruby Net::HTTP | [`ruby_net_http.rb`](examples/ruby_net_http.rb) |
+| Tool | HTTP proxy | SOCKS5 proxy |
+|---|---|---|
+| curl | [`curl.sh`](examples/curl.sh) | [`socks5_curl.sh`](examples/socks5_curl.sh) |
+| GNU Wget 1.x | [`wget.sh`](examples/wget.sh) | no SOCKS5 support |
+| Python requests | [`python_requests.py`](examples/python_requests.py) | [`socks5_requests.py`](examples/socks5_requests.py) |
+| Python httpx | [`python_httpx.py`](examples/python_httpx.py) | [`socks5_httpx.py`](examples/socks5_httpx.py) |
+| Python aiohttp | [`python_aiohttp.py`](examples/python_aiohttp.py) | [`socks5_aiohttp.py`](examples/socks5_aiohttp.py) |
+| Python standard library | [`python_urllib.py`](examples/python_urllib.py) | not built in |
+| Scrapy | [`python_scrapy.py`](examples/python_scrapy.py) | no, it speaks HTTP even to a `socks5://` address |
+| Playwright for Python | [`python_playwright.py`](examples/python_playwright.py) | not with a password |
+| Selenium with Chrome | [`python_selenium.py`](examples/python_selenium.py) | not with a password |
+| Node.js with undici | [`node_undici.mjs`](examples/node_undici.mjs) | [`socks5_undici.mjs`](examples/socks5_undici.mjs) |
+| Node.js with axios | [`node_axios.mjs`](examples/node_axios.mjs) | [`socks5_axios.mjs`](examples/socks5_axios.mjs) |
+| Playwright for Node.js | [`playwright.mjs`](examples/playwright.mjs) | not with a password |
+| Puppeteer | [`puppeteer.mjs`](examples/puppeteer.mjs) | not with a password |
+| Java HttpClient | [`JavaHttpClient.java`](examples/JavaHttpClient.java) | no, see [below](#java-two-traps) |
+| Java URLConnection | not tested | [`Socks5Java.java`](examples/Socks5Java.java) |
+| Java OkHttp | [`OkHttpExample.java`](examples/OkHttpExample.java) | [`Socks5OkHttp.java`](examples/Socks5OkHttp.java) |
+| Go net/http | [`go_http.go`](examples/go_http.go) | [`socks5_go.go`](examples/socks5_go.go) |
+| PHP cURL | [`php_curl.php`](examples/php_curl.php) | [`socks5_php.php`](examples/socks5_php.php) |
+| C# HttpClient (.NET) | [`csharp_httpclient.cs`](examples/csharp_httpclient.cs) | [`socks5_csharp.cs`](examples/socks5_csharp.cs) |
+| Ruby Net::HTTP | [`ruby_net_http.rb`](examples/ruby_net_http.rb) | [`socks5_ruby.rb`](examples/socks5_ruby.rb) |
+| Rust reqwest | [`rust_reqwest.rs`](examples/rust_reqwest.rs) | [`socks5_rust.rs`](examples/socks5_rust.rs) |
 
 ## Try it without a proxy account
 
-`test-proxy.py` is a small proxy that asks for a login. It needs only Python.
+`test-proxy.py` is a small proxy that asks for a login. It takes HTTP and SOCKS5 on the same port and needs only Python.
 
 ```sh
 python test-proxy.py                  # terminal 1
 python examples/python_requests.py    # terminal 2
+python examples/socks5_requests.py
 ```
 
 The first terminal shows what arrived:
 
 ```
 connection 1  OK   CONNECT example.com:443  [user:pass]
+connection 2  OK   SOCKS5 example.com:443  [user:pass]
 ```
 
 ## Use it with your own proxy
@@ -53,7 +58,7 @@ sh examples/curl.sh
 
 The examples handle special characters. We tested all of them with the password `p@s:s/#1%`.
 
-To get the code with your own login already in it, use the [proxy code generator](https://geckoproxies.com/tools/proxy-code-generator). It runs in your browser and doesn't send your login anywhere.
+To get the code with your own login already in it, use the [proxy code generator](https://geckoproxies.com/tools/proxy-code-generator). It writes HTTP and SOCKS5 code, runs in your browser and doesn't send your login anywhere.
 
 ## Does the tool read `HTTPS_PROXY` by itself?
 
@@ -65,13 +70,14 @@ A tool that ignores the variable doesn't warn you. It connects with your own IP 
 | requests, httpx, urllib | yes |
 | Scrapy | yes |
 | axios | yes |
+| Rust reqwest | yes |
 | Go, .NET HttpClient, PHP cURL | yes (in Go, only the default client and transport) |
 | **GNU Wget 1.x** | **no**, only `https_proxy` in small letters |
 | **aiohttp** | **no**, unless you create the session with `trust_env=True` |
 | **Node.js `fetch`** | **no**, unless you set `NODE_USE_ENV_PROXY=1` |
 | **undici, got** | **no**, set the proxy in your code |
 | **Ruby Net::HTTP** | **no**, it reads `http_proxy`, for https pages too |
-| **Java HttpClient** | **no**, set the proxy in your code |
+| **Java HttpClient, OkHttp** | **no**, set the proxy in your code |
 
 The tools also read `NO_PROXY`, the list of addresses that skip the proxy, in different ways. The [NO_PROXY tester](https://geckoproxies.com/tools/no-proxy-tester) shows which ones would skip it for your address.
 
@@ -93,7 +99,7 @@ A rotating proxy usually picks a new IP for each connection. If your tool keeps 
 | undici, one `ProxyAgent` | 1 |
 | Node.js `fetch` with `NODE_USE_ENV_PROXY=1` | 1 |
 | curl, five addresses in one command | 1 |
-| one Java `HttpClient`, Go `http.Client` or C# `HttpClient` | 1 |
+| one Java `HttpClient`, `OkHttpClient`, Go `http.Client`, C# `HttpClient` or Rust `Client` | 1 |
 | PHP cURL, one handle | 1 |
 | PHP cURL, a new handle each time | 5 |
 | Ruby `http.get()` five times | 5, or 1 after `http.start` |
@@ -106,13 +112,17 @@ Scrapy keeps its connections too, but loads several pages at the same time. With
 
 In Selenium, a new user context also signs in to the proxy again in Chrome, so each one can have its own username. A new tab can't: the proxy only saw the first login. In Firefox, a new context opens a new connection but keeps the first login.
 
-## Java: error 407 although the password is right
+## Java: two traps
 
-Java's `HttpClient` doesn't send a proxy password for `https://` pages by default. There is no exception, only status 407 and an empty answer, while `http://` pages work. Put this line before the first request, or start Java with `-Djdk.http.auth.tunneling.disabledSchemes=`:
+**Error 407 although the password is right.** Java's `HttpClient` doesn't send a proxy password for `https://` pages by default. There is no exception, only status 407 and an empty answer, while `http://` pages work. Put this line before the first request, or start Java with `-Djdk.http.auth.tunneling.disabledSchemes=`:
 
 ```java
 System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
 ```
+
+**A SOCKS5 proxy that isn't used.** `HttpClient` ignores a `ProxySelector` that returns a SOCKS proxy. The page loads without an error, but with your own IP address. OkHttp and the older `URLConnection` do use the proxy.
+
+Without an `Authenticator`, `URLConnection` sends the name of your computer account to a SOCKS5 proxy that asks for a login.
 
 ## What a wrong password looks like
 
@@ -133,8 +143,26 @@ System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
 | Java 25 | five tries, then an `IOException` that doesn't mention the proxy: `Cannot invoke "jdk.internal.net.http.ExchangeImpl.cancel(java.io.IOException)" because "exch.exchImpl" is null` |
 | Go | `Get "https://example.com/": Proxy Authentication Required` |
 | PHP cURL | `CONNECT tunnel failed, response 407` |
+| OkHttp | `IOException: Failed to authenticate with proxy`. Without the stop line in the example, it sends the wrong login again and again |
+| Rust reqwest | `ProxyAuthRequired`, inside a longer error |
 | C# | `HttpRequestException: The proxy tunnel request to proxy '...' failed with status code '407'.` |
 | Ruby | `407 "Proxy Authentication Required" (Net::HTTPClientException)` |
+
+SOCKS5 has no status 407. The proxy closes the connection, and the messages are different:
+
+| Tool | Message with SOCKS5 |
+|---|---|
+| curl, PHP cURL | `User was rejected by the SOCKS5 server (1 1).` In curl it is error 97 |
+| httpx | `ProxyError: Invalid username/password` |
+| aiohttp with aiohttp-socks | `ProxyError: Username and password authentication failure` |
+| axios with socks-proxy-agent | `Socks5 Authentication failed` |
+| undici | `fetch failed`, and further down `Socks5ProxyError: Authentication failed` |
+| Java, also OkHttp | `SocketException: SOCKS : authentication failed` |
+| Go | `username/password authentication failed` |
+| C# | `SocksException: Failed to authenticate with the SOCKS server.` |
+| Rust reqwest | `SocksConnect(V5(Auth(Failed)))` |
+
+`Missing dependencies for SOCKS support` in requests is not about the password. Install `requests[socks]`.
 
 Chrome always asks once without a login first. In Playwright and Puppeteer, a 407 in the proxy's log is normal if the next line says OK.
 
@@ -158,7 +186,20 @@ If your tool looks up the name itself, your own DNS server sees which sites you 
 | httpx | name | name |
 | aiohttp with aiohttp-socks | name | error, write `socks5://` |
 | undici | name | error, write `socks5://` |
+| Go | name | name |
+| C# | name | error, write `socks5://` |
+| Rust reqwest | IP address | name |
 | Chrome and Firefox | name | not tested |
+
+Some tools have a setting instead of the two addresses:
+
+| Tool | Who looks up the name |
+|---|---|
+| PHP cURL with `CURLPROXY_SOCKS5` | your computer |
+| PHP cURL with `CURLPROXY_SOCKS5_HOSTNAME` | the proxy |
+| Java `URLConnection` | your computer |
+| Java OkHttp | the proxy |
+| Ruby with socksify | the proxy |
 
 Chrome and Firefox can't sign in to a SOCKS5 proxy with a password. Use the proxy as an HTTP proxy there, if it allows that.
 
@@ -177,7 +218,7 @@ With 100 ms of extra delay on the way to the proxy, curl needed 0.81 s to get a 
 
 ## Tested with
 
-26 to 28 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0, Playwright 1.66.1 and Selenium 4.55.0, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159, Firefox 162, Java 25 (Temurin 25.0.5), Go 1.27.5, PHP 8.6.1, .NET 10 (SDK 10.0.405) and Ruby 4.1.0. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
+26 to 28 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0, Playwright 1.66.1 and Selenium 4.55.0, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159, Firefox 162, Java 25 (Temurin 25.0.5), OkHttp 5.5.1, Go 1.27.5, PHP 8.6.1, .NET 10 (SDK 10.0.405), Ruby 4.1.0 and Rust 1.101.0 with reqwest 0.13.5. For SOCKS5: aiohttp-socks 0.12.0, socks-proxy-agent 10.1.1 and socksify 1.8.1. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
 
 ## More
 
