@@ -225,18 +225,33 @@ For each new connection, the tool and the proxy talk to each other before the we
 
 With 100 ms of extra delay on the way to the proxy, curl needed 0.81 s to get a secure connection over HTTP and 1.06 s over SOCKS5 (middle value of 12 runs each). This only counts when a connection is opened. After that, both just pass the data along.
 
+## How much data does a new connection use?
+
+Opening a secure connection uses data before the page arrives, and most proxies bill by data. We counted both directions for one new `https://` connection to each of 12 well-known websites, without the page itself:
+
+| Tool | Middle value | Smallest to largest |
+|---|---|---|
+| curl 8.23 | 6.2 KB | 3.6 to 9.2 KB |
+| requests | 5.7 KB | 3.6 to 7.1 KB |
+| aiohttp | 5.8 KB | 3.6 to 7.2 KB |
+| undici on Node.js 24 | 8.1 KB | 6.0 to 9.2 KB (9 websites) |
+
+For normal pages this hardly matters. A million small API calls, each on its own connection, need about 6 GB for the connections alone. The longer version is in [How much proxy data do I need?](https://geckoproxies.com/blog/how-much-proxy-data-do-i-need#many-small-requests-count-the-connections-too)
+
 ## Tested with
 
-26 to 28 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0, Playwright 1.66.1 and Selenium 4.55.0, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159, Firefox 162, Java 25 (Temurin 25.0.5), OkHttp 5.5.1, Go 1.27.5, PHP 8.6.1, .NET 10 (SDK 10.0.405), Ruby 4.1.0 and Rust 1.101.0 with reqwest 0.13.5. For SOCKS5: aiohttp-socks 0.12.0, socks-proxy-agent 10.1.1 and socksify 1.8.1. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
+The data per connection: 1 January 2027. Everything else, 26 to 28 December 2026: curl 8.23.0, GNU Wget 1.25.0, Python 3.12 with requests 2.34.2, httpx 0.29.0, aiohttp 3.14.5, Scrapy 2.20.0, Playwright 1.66.1 and Selenium 4.55.0, Node.js 24.19.0 with undici 8.14.1, axios 1.23.0, got 16.3.2, Playwright 1.66.1 and Puppeteer 26.3.0, both with Chrome 159, Firefox 162, Java 25 (Temurin 25.0.5), OkHttp 5.5.1, Go 1.27.5, PHP 8.6.1, .NET 10 (SDK 10.0.405), Ruby 4.1.0 and Rust 1.101.0 with reqwest 0.13.5. For SOCKS5: aiohttp-socks 0.12.0, socks-proxy-agent 10.1.1 and socksify 1.8.1. Other versions may behave differently. If you see something else, please open an issue with your version and the output of `test-proxy.py`.
 
 ## More
 
 Longer guides with the same kind of tests:
 
 - [Docker: where pull, build and run read the proxy](https://geckoproxies.com/blog/docker-proxy-username-password)
+- [wget: which names it reads, and where the login goes](https://geckoproxies.com/blog/wget-proxy-username-password)
 - [Selenium with a proxy login](https://geckoproxies.com/blog/selenium-proxy-authentication)
 - [HTTP or SOCKS5: the full test](https://geckoproxies.com/blog/http-vs-socks5-proxy)
 - [Proxy errors in Chrome and Firefox](https://geckoproxies.com/blog/chrome-proxy-errors)
+- [HTTPS_PROXY not working? Which tools ignore it](https://geckoproxies.com/blog/https-proxy-ignored)
 - [Proxy error codes explained](https://geckoproxies.com/blog/proxy-error-codes)
 - [Which headers your browser or script sends](https://geckoproxies.com/tools/request-headers)
 
